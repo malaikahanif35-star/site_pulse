@@ -1,0 +1,102 @@
+# Start everything with:  docker compose up --build
+x-db-env: &db-env
+  DB_HOST: postgres
+  DB_NAME: sitepulse
+  DB_USER: sitepulse
+  DB_PASSWORD: sitepulse
+
+services:
+  # ---------- storage and queue ----------
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sitepulse
+      POSTGRES_USER: sitepulse
+      POSTGRES_PASSWORD: sitepulse
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sitepulse -d sitepulse"]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "15672:15672"   # web UI  (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 10
+      start_period: 20s
+
+  # ---------- our code ----------
+  ingestor:
+    build: ./ingestor
+    environment:
+      RABBIT_HOST: rabbitmq
+      PUSHGATEWAY: pushgateway:9091
+      CSV_PATH: /inbox/websites.csv
+    volumes:
+      - ./inbox:/inbox:ro
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+      pushgateway: { condition: service_started }
+
+  worker:
+    build: ./worker
+    environment:
+      <<: *db-env
+      RABBIT_HOST: rabbitmq
+    deploy:
+      replicas: 4       # 4 workers by default
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+
+  dashboard:
+    build: ./dashboard
+    environment:
+      <<: *db-env
+    ports:
+      - "8000:8000"     # http://localhost:8000
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # ---------- websites we can switch off during the demo ----------
+  test-site:
+    image: nginx:alpine
+  test-site-2:
+    image: nginx:alpine
+
+  # ---------- monitoring ----------
+  pushgateway:
+    image: prom/pushgateway
+    ports:
+      - "9091:9091"
+
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  pgdata:

@@ -1,0 +1,20 @@
+global:
+  scrape_interval: 15s
+
+rule_files:
+  - rules.yml
+
+scrape_configs:
+  # Workers: Docker DNS name "worker" returns the address of every worker copy
+  - job_name: worker
+    dns_sd_configs:
+      - names: [worker]
+        type: A
+        port: 8000
+        refresh_interval: 5s
+
+  # The ingestor pushes its metrics here before it finishes
+  - job_name: pushgateway
+    honor_labels: true
+    static_configs:
+      - targets: ["pushgateway:9091"]

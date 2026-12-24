@@ -1,0 +1,20 @@
+# Alerts. See them at http://localhost:9090/alerts
+groups:
+  - name: sitepulse
+    rules:
+      - alert: WorkerDown
+        expr: count(up{job="worker"} == 1) < 4     # change 4 if you scale differently
+        for: 20s
+        annotations:
+          summary: "Fewer than 4 workers are running"
+
+      - alert: QueueBacklog
+        expr: max(queue_depth) > 20
+        for: 20s
+        annotations:
+          summary: "More than 20 batches are waiting in the queue"
+
+      - alert: DeadLetterGrowing
+        expr: sum(increase(dlq_messages_total[5m])) > 0
+        annotations:
+          summary: "Messages are ending up in the dead-letter queue"

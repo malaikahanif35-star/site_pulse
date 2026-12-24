@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SitePulse</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; color: #222; }
+  header { background: #1f3864; color: white; padding: 14px 24px; font-size: 22px; font-weight: bold; }
+  .cards { display: flex; gap: 16px; padding: 20px 24px 0; }
+  .card { flex: 1; background: white; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px #0002; }
+  .card b { display: block; font-size: 28px; margin-top: 4px; }
+  .main { display: flex; gap: 16px; padding: 20px 24px; }
+  .box { background: white; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px #0002; }
+  #table { flex: 3; } #alerts { flex: 1; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; }
+  .UP { background: #2e9e4f; } .SLOW { background: #f0b400; } .DOWN { background: #d93025; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { padding: 6px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+  small { color: #777; }
+</style>
+</head>
+<body>
+<header>SitePulse - live website health</header>
+
+<div class="cards">
+  <div class="card">Sites UP<b id="up">-</b></div>
+  <div class="card">Sites DOWN<b id="down">-</b></div>
+  <div class="card">Avg response<b id="avg">-</b></div>
+  <div class="card">Total checks<b id="total">-</b></div>
+</div>
+
+<div class="main">
+  <div class="box" id="table">
+    <table>
+      <thead><tr><th>Website</th><th>Status</th><th>Response (ms)</th><th>Uptime 1h</th><th>Last checked</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="box" id="alerts">
+    <h3 style="margin-top:0">Alerts</h3>
+    <ul id="alertlist"></ul>
+  </div>
+</div>
+
+<script>
+  const time = (iso) => iso ? new Date(iso).toLocaleTimeString() : "-";
+  const $ = (id) => document.getElementById(id);
+
+  function render(d) {
+    $("up").textContent = d.cards.up;
+    $("down").textContent = d.cards.down;
+    $("avg").textContent = d.cards.avg_ms + " ms";
+    $("total").textContent = d.cards.total_checks;
+
+    $("rows").innerHTML = d.sites.map(s =>
+      `<tr><td><span class="dot ${s.status}"></span>${s.website}</td><td>${s.status}</td>` +
+      `<td>${s.response_ms ?? "-"}</td><td>${s.uptime_1h}%</td><td>${time(s.checked_at)}</td></tr>`
+    ).join("");
+
+    $("alertlist").innerHTML = d.alerts.map(a =>
+      `<li><span class="dot ${a.level}"></span>${a.text}<br><small>${time(a.time)}</small></li>`
+    ).join("") || "<li><small>No alerts yet</small></li>";
+  }
+
+  // WebSocket: the server pushes new data, the page never needs a refresh
+  function connect() {
+    const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+    ws.onmessage = (event) => render(JSON.parse(event.data));
+    ws.onclose = () => setTimeout(connect, 2000);  // reconnect if the server restarts
+  }
+  connect();
+</script>
+</body>
+</html>
