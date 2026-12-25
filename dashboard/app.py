@@ -2,7 +2,11 @@
 to every open browser over a WebSocket."""
 import asyncio
 import json
+import math
 import os
+import time
+import urllib.parse
+import urllib.request
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -17,10 +21,63 @@ DB = dict(
     user=os.getenv("DB_USER", "sitepulse"),
     password=os.getenv("DB_PASSWORD", "sitepulse"),
 )
+PROMETHEUS = os.getenv("PROMETHEUS_URL", "http://prometheus:9090")
 clients = set()      # open browser connections
 last_status = {}     # to notice when a site changes status
 alerts = []          # newest first
 latest_json = ""     # last snapshot, sent to browsers that just connected
+
+
+def prom(query):
+    """Ask Prometheus for one number. Returns None if Prometheus is not ready yet."""
+    try:
+        url = f"{PROMETHEUS}/api/v1/query?" + urllib.parse.urlencode({"query": query})
+        with urllib.request.urlopen(url, timeout=1) as reply:
+            result = json.load(reply)["data"]["result"]
+        return round(float(result[0]["value"][1]), 1) if result else 0
+    except Exception:
+        return None
+
+
+def pipeline_numbers():
+    """The numbers of the pipeline itself (the same ones Grafana draws)."""
+    workers = prom('count(up{job="worker"} == 1)')
+    if workers is None:  # Prometheus not reachable: do not wait for 3 more failures
+        return {"workers": None, "queue": None, "per_minute": None, "dlq": None}
+    return {
+        "workers": workers,
+        "queue": prom("max(queue_depth)"),
+        "per_minute": prom("sum(rate(batches_processed_total[1m])) * 60"),
+        "dlq": prom("sum(dlq_messages_total)"),
+    }
+
+
+history = {"data": {}, "time": 0}  # graph data, refreshed every 10 seconds
+
+
+def prom_range(query):
+    """Ask Prometheus for the last 10 minutes of one number (a list of [time, value])."""
+    try:
+        end = time.time()
+        qs = urllib.parse.urlencode({"query": query, "start": end - 600, "end": end, "step": 15})
+        with urllib.request.urlopen(f"{PROMETHEUS}/api/v1/query_range?{qs}", timeout=1) as reply:
+            result = json.load(reply)["data"]["result"]
+        points = [[float(t), float(v)] for t, v in result[0]["values"]] if result else []
+        return [p for p in points if math.isfinite(p[1])]  # drop NaN
+    except Exception:
+        return []
+
+
+def pipeline_history():
+    if time.time() - history["time"] > 10:
+        history["data"] = {
+            "workers": prom_range('count(up{job="worker"} == 1)'),
+            "queue": prom_range("max(queue_depth)"),
+            "per_minute": prom_range("sum(rate(batches_processed_total[1m])) * 60"),
+            "p95": prom_range("histogram_quantile(0.95, sum(rate(processing_seconds_bucket[1m])) by (le))"),
+        }
+        history["time"] = time.time()
+    return history["data"]
 
 
 def build_snapshot():
@@ -56,7 +113,7 @@ def build_snapshot():
         "avg_ms": round(sum(averages) / len(averages)) if averages else 0,
         "total_checks": sum(s["total"] for s in sites),
     }
-    return {"cards": cards, "sites": sites, "alerts": alerts}
+    return {"cards": cards, "sites": sites, "alerts": alerts, "pipeline": pipeline_numbers(), "history": pipeline_history()}
 
 
 async def broadcaster():
@@ -84,9 +141,18 @@ async def lifespan(app):
 app = FastAPI(lifespan=lifespan)
 
 
+def page(name):
+    return FileResponse(os.path.join(os.path.dirname(__file__), "static", name))
+
+
 @app.get("/")
 def home():
-    return FileResponse(os.path.join(os.path.dirname(__file__), "static", "index.html"))
+    return page("index.html")        # page 1: live website health
+
+
+@app.get("/pipeline")
+def pipeline():
+    return page("pipeline.html")     # page 2: pipeline health
 
 
 @app.websocket("/ws")

@@ -2,10 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SitePulse</title>
+<title>SitePulse - Websites</title>
 <style>
   body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; color: #222; }
-  header { background: #1f3864; color: white; padding: 14px 24px; font-size: 22px; font-weight: bold; }
+  header { background: #1f3864; color: white; padding: 0 24px; display: flex; align-items: center; gap: 32px; }
+  header span { font-size: 22px; font-weight: bold; padding: 14px 0; }
+  nav a { color: #c9d6ee; text-decoration: none; padding: 20px 14px; display: inline-block; font-size: 15px; }
+  nav a.on { color: white; border-bottom: 3px solid #f0b400; }
   .cards { display: flex; gap: 16px; padding: 20px 24px 0; }
   .card { flex: 1; background: white; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px #0002; }
   .card b { display: block; font-size: 28px; margin-top: 4px; }
@@ -22,7 +25,13 @@
 </style>
 </head>
 <body>
-<header>SitePulse - live website health</header>
+<header>
+  <span>SitePulse</span>
+  <nav>
+    <a class="on" href="/">Live website health</a>
+    <a href="/pipeline">Pipeline health</a>
+  </nav>
+</header>
 
 <div class="cards">
   <div class="card">Sites UP<b id="up">-</b></div>

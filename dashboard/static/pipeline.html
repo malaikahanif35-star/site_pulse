@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SitePulse - Pipeline</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; color: #222; }
+  header { background: #1f3864; color: white; padding: 0 24px; display: flex; align-items: center; gap: 32px; }
+  header span { font-size: 22px; font-weight: bold; padding: 14px 0; }
+  nav a { color: #c9d6ee; text-decoration: none; padding: 20px 14px; display: inline-block; font-size: 15px; }
+  nav a.on { color: white; border-bottom: 3px solid #f0b400; }
+  .cards { display: flex; gap: 16px; padding: 20px 24px 0; }
+  .card { flex: 1; background: white; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px #0002; }
+  .card b { display: block; font-size: 28px; margin-top: 4px; }
+  .graphs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 20px 24px; }
+  svg { width: 100%; height: 170px; display: block; margin-top: 8px; }
+  h2 { margin: 0; font-size: 16px; color: #1f3864; padding: 20px 24px 0; }
+</style>
+</head>
+<body>
+<header>
+  <span>SitePulse</span>
+  <nav>
+    <a href="/">Live website health</a>
+    <a class="on" href="/pipeline">Pipeline health</a>
+  </nav>
+</header>
+
+<div class="cards">
+  <div class="card">Workers active<b id="workers">-</b></div>
+  <div class="card">Queue depth (waiting)<b id="queue">-</b></div>
+  <div class="card">Batches per minute<b id="perminute">-</b></div>
+  <div class="card">Dead-letter messages<b id="dlq">-</b></div>
+</div>
+
+<h2>Last 10 minutes</h2>
+<div class="graphs">
+  <div class="card">Workers active<svg id="g-workers" viewBox="0 0 600 170"></svg></div>
+  <div class="card">Queue depth (batches waiting)<svg id="g-queue" viewBox="0 0 600 170"></svg></div>
+  <div class="card">Batches processed per minute<svg id="g-perminute" viewBox="0 0 600 170"></svg></div>
+  <div class="card">p95 processing time (seconds)<svg id="g-p95" viewBox="0 0 600 170"></svg></div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const show = (v) => (v === null || v === undefined) ? "-" : v;
+
+  // Draw one small line graph. pts = [[time, value], ...]
+  function draw(id, pts, color) {
+    const svg = $(id), W = 600, H = 170, pad = 8;
+    if (!pts || pts.length < 2) {
+      svg.innerHTML = '<text x="12" y="90" font-size="16" fill="#999">no data yet</text>';
+      return;
+    }
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), ymax = Math.max(...ys, 1);
+    const x = (t) => pad + (t - x0) / ((x1 - x0) || 1) * (W - 2 * pad);
+    const y = (v) => H - pad - v / ymax * (H - 2 * pad - 14);
+    const line = pts.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" ");
+    svg.innerHTML = `<polyline points="${line}" fill="none" stroke="${color}" stroke-width="2.5"/>` +
+      `<text x="${W - pad}" y="14" text-anchor="end" font-size="14" fill="#777">max ${Math.round(ymax * 10) / 10}</text>`;
+  }
+
+  function render(d) {
+    $("workers").textContent = show(d.pipeline.workers);
+    $("queue").textContent = show(d.pipeline.queue);
+    $("perminute").textContent = show(d.pipeline.per_minute);
+    $("dlq").textContent = show(d.pipeline.dlq);
+
+    draw("g-workers", d.history.workers, "#2e9e4f");
+    draw("g-queue", d.history.queue, "#f0b400");
+    draw("g-perminute", d.history.per_minute, "#1f3864");
+    draw("g-p95", d.history.p95, "#5794f2");
+  }
+
+  function connect() {
+    const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+    ws.onmessage = (event) => render(JSON.parse(event.data));
+    ws.onclose = () => setTimeout(connect, 2000);
+  }
+  connect();
+</script>
+</body>
+</html>
