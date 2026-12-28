@@ -2,81 +2,350 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SitePulse - Pipeline</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SitePulse — Pipeline health</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; color: #222; }
-  header { background: #1f3864; color: white; padding: 0 24px; display: flex; align-items: center; gap: 32px; }
-  header span { font-size: 22px; font-weight: bold; padding: 14px 0; }
-  nav a { color: #c9d6ee; text-decoration: none; padding: 20px 14px; display: inline-block; font-size: 15px; }
-  nav a.on { color: white; border-bottom: 3px solid #f0b400; }
-  .cards { display: flex; gap: 16px; padding: 20px 24px 0; }
-  .card { flex: 1; background: white; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px #0002; }
-  .card b { display: block; font-size: 28px; margin-top: 4px; }
-  .graphs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 20px 24px; }
-  svg { width: 100%; height: 170px; display: block; margin-top: 8px; }
-  h2 { margin: 0; font-size: 16px; color: #1f3864; padding: 20px 24px 0; }
+:root{
+  --bg:#070b17;
+  --text:#e9eeff;
+  --muted:#8ea1c7;
+  --line:rgba(255,255,255,.09);
+  --lime:#c8ff4d;
+  --mint:#4ee8a8;
+  --amber:#ffb020;
+  --coral:#ff5f6d;
+  --sky:#54c8ff;
+  --violet:#9b8cff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:'Space Grotesk','Segoe UI',system-ui,-apple-system,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(900px 620px at 8% -12%, rgba(64,100,208,.40), transparent 62%),
+    radial-gradient(820px 560px at 102% -6%, rgba(124,74,208,.32), transparent 58%),
+    radial-gradient(900px 700px at 50% 118%, rgba(24,128,148,.28), transparent 62%),
+    var(--bg);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- background doodles ---------- */
+.doodles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.doodles svg{width:100%;height:100%;display:block}
+.d-a{animation:driftA 16s ease-in-out infinite}
+.d-b{animation:driftB 22s ease-in-out infinite}
+.d-c{animation:driftC 28s ease-in-out infinite}
+@keyframes driftA{0%,100%{transform:translate(0,0)}50%{transform:translate(10px,-14px)}}
+@keyframes driftB{0%,100%{transform:translate(0,0)}50%{transform:translate(-12px,10px)}}
+@keyframes driftC{0%,100%{transform:translate(0,0)}50%{transform:translate(8px,12px)}}
+
+body::after{
+  content:"";position:fixed;inset:0;z-index:1;pointer-events:none;
+  background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:3px 3px;opacity:.45;
+}
+
+.shell{position:relative;z-index:2}
+
+/* ---------- header ---------- */
+header{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;gap:26px;
+  padding:14px 30px;
+  background:rgba(9,13,26,.72);
+  backdrop-filter:blur(16px) saturate(150%);
+  -webkit-backdrop-filter:blur(16px) saturate(150%);
+  border-bottom:1px solid var(--line);
+}
+.brand{
+  display:flex;align-items:center;gap:11px;
+  font-size:19px;font-weight:700;letter-spacing:-.02em;color:#fff;text-decoration:none;
+}
+.brand-mark{
+  width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--lime),var(--mint));
+  box-shadow:0 8px 26px -8px rgba(200,255,77,.85);
+}
+.brand-mark svg{width:20px;height:20px}
+
+nav{display:flex;gap:6px;margin-left:auto}
+nav a{
+  color:#9fb0d4;text-decoration:none;font-size:14px;font-weight:500;
+  padding:9px 17px;border-radius:999px;border:1px solid transparent;
+  transition:all .18s ease;
+}
+nav a:hover{color:#fff;background:rgba(255,255,255,.07)}
+nav a.on{
+  color:#08101f;font-weight:600;
+  background:linear-gradient(135deg,#c8ff4d,#4ee8a8);
+  box-shadow:0 8px 26px -10px rgba(200,255,77,.9);
+}
+
+.conn{
+  display:flex;align-items:center;gap:8px;
+  font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  padding:7px 13px;border-radius:999px;
+  color:var(--mint);border:1px solid rgba(78,232,168,.35);background:rgba(78,232,168,.08);
+  white-space:nowrap;
+}
+.conn i{width:8px;height:8px;border-radius:50%;background:var(--mint);animation:pulse 2s infinite}
+.conn.off{color:var(--amber);border-color:rgba(255,176,32,.35);background:rgba(255,176,32,.08)}
+.conn.off i{background:var(--amber);animation:none}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(78,232,168,.65)}
+  70%{box-shadow:0 0 0 9px rgba(78,232,168,0)}
+  100%{box-shadow:0 0 0 0 rgba(78,232,168,0)}
+}
+
+/* ---------- layout ---------- */
+.wrap{padding:26px 30px 56px}
+.page-head{margin-bottom:20px}
+.page-head h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.03em}
+.page-head p{margin:7px 0 0;color:var(--muted);font-size:14px}
+
+/* ---------- stat cards ---------- */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{
+  position:relative;overflow:hidden;
+  background:linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.015));
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:18px 20px 18px 22px;
+  box-shadow:0 24px 46px -30px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.card::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:4px;
+  background:var(--accent,var(--lime));
+  box-shadow:0 0 26px var(--accent,var(--lime));
+}
+.card::after{
+  content:"";position:absolute;right:-52px;top:-52px;width:140px;height:140px;border-radius:50%;
+  background:var(--accent,var(--lime));opacity:.11;filter:blur(30px);pointer-events:none;
+}
+.card-label{font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.card-value{
+  font-size:38px;font-weight:700;letter-spacing:-.03em;line-height:1.05;margin-top:8px;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ---------- graphs ---------- */
+.section-title{
+  display:flex;align-items:center;gap:10px;
+  margin:26px 2px 14px;
+  font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#c3d0ee;
+}
+.section-title::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.box{
+  background:linear-gradient(158deg,rgba(255,255,255,.06),rgba(255,255,255,.012));
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:16px 18px 12px;
+  box-shadow:0 24px 46px -30px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.05);
+  min-width:0;
+}
+.graph-head{
+  display:flex;align-items:center;gap:9px;
+  font-size:12.5px;font-weight:600;letter-spacing:.03em;color:#c9d6f0;
+}
+.swatch{width:9px;height:9px;border-radius:50%;display:inline-block}
+svg.g{width:100%;height:170px;display:block;margin-top:8px;overflow:visible}
+svg.g text{font-family:'Space Grotesk','Segoe UI',system-ui,sans-serif}
+
+@media (max-width:1080px){
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:720px){
+  header{flex-wrap:wrap;gap:14px;padding:12px 16px}
+  nav{margin-left:0;order:3;width:100%;overflow-x:auto}
+  .wrap{padding:20px 16px 40px}
+  .cards{grid-template-columns:1fr}
+  .graphs{grid-template-columns:1fr}
+  .page-head h1{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <span>SitePulse</span>
-  <nav>
-    <a href="/">Live website health</a>
-    <a class="on" href="/pipeline">Pipeline health</a>
-  </nav>
-</header>
 
-<div class="cards">
-  <div class="card">Workers active<b id="workers">-</b></div>
-  <div class="card">Queue depth (waiting)<b id="queue">-</b></div>
-  <div class="card">Batches per minute<b id="perminute">-</b></div>
-  <div class="card">Dead-letter messages<b id="dlq">-</b></div>
+<!-- ============ background doodles ============ -->
+<div class="doodles" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <g fill="none" stroke="#8fb4ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".38">
+      <path class="d-a" d="M40 210 q26 -34 52 0 t52 0 t52 0 t52 0"/>
+      <circle class="d-b" cx="1290" cy="140" r="84" stroke-dasharray="5 15"/>
+      <circle class="d-b" cx="120" cy="800" r="52" stroke-dasharray="4 12"/>
+      <path class="d-c" d="M1270 640 q10 -46 62 -46 q64 0 64 58 q0 56 -66 56 q-56 0 -56 -48 q0 -40 48 -40 q34 0 34 28"/>
+      <path class="d-a" d="M60 560 l32 -24 l32 24 l32 -24 l32 24 l32 -24"/>
+      <path class="d-a" d="M520 830 q40 -26 80 0 t80 0 t80 0 t80 0"/>
+      <path d="M420 120 l22 22 M442 120 l-22 22"/>
+      <path d="M980 700 l20 20 M1000 700 l-20 20"/>
+      <path d="M180 470 l18 18 M198 470 l-18 18"/>
+      <path d="M700 470 l16 16 M716 470 l-16 16"/>
+      <g stroke="none" fill="#8fb4ff" opacity=".6">
+        <circle cx="660" cy="90" r="3"/><circle cx="700" cy="90" r="3"/><circle cx="740" cy="90" r="3"/>
+        <circle cx="660" cy="130" r="3"/><circle cx="700" cy="130" r="3"/><circle cx="740" cy="130" r="3"/>
+      </g>
+    </g>
+    <g fill="none" stroke="#c8ff4d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".45">
+      <path class="d-b" d="M300 660 l14 36 38 4 -29 26 9 38 -32 -20 -32 20 9 -38 -29 -26 38 -4z"/>
+      <path class="d-c" d="M1040 320 q86 -58 176 -8"/>
+      <path d="M1216 312 l-24 -6 M1216 312 l-4 -24"/>
+    </g>
+    <g fill="none" stroke="#9b8cff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".45">
+      <path d="M700 200 h44 M722 178 v44 M706 184 l32 32 M738 184 l-32 32"/>
+      <path class="d-c" d="M180 300 q40 -40 80 0 q40 40 80 0"/>
+    </g>
+  </svg>
 </div>
 
-<h2>Last 10 minutes</h2>
-<div class="graphs">
-  <div class="card">Workers active<svg id="g-workers" viewBox="0 0 600 170"></svg></div>
-  <div class="card">Queue depth (batches waiting)<svg id="g-queue" viewBox="0 0 600 170"></svg></div>
-  <div class="card">Batches processed per minute<svg id="g-perminute" viewBox="0 0 600 170"></svg></div>
-  <div class="card">p95 processing time (seconds)<svg id="g-p95" viewBox="0 0 600 170"></svg></div>
+<div class="shell">
+  <header>
+    <a class="brand" href="/">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#08101f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-7 4 14 2.5-7H22"/></svg>
+      </span>
+      SitePulse
+    </a>
+    <nav>
+      <a href="/">Live website health</a>
+      <a class="on" href="/pipeline">Pipeline health</a>
+    </nav>
+    <div class="conn" id="conn"><i></i><span>Connecting…</span></div>
+  </header>
+
+  <div class="wrap">
+    <div class="page-head">
+      <h1>Pipeline health</h1>
+      <p>Worker pool, queue depth and processing latency — last 10 minutes.</p>
+    </div>
+
+    <div class="cards">
+      <div class="card" style="--accent:var(--sky)">
+        <div class="card-label">Workers active</div>
+        <div class="card-value" id="workers">–</div>
+      </div>
+      <div class="card" style="--accent:var(--amber)">
+        <div class="card-label">Queue depth (waiting)</div>
+        <div class="card-value" id="queue">–</div>
+      </div>
+      <div class="card" style="--accent:var(--violet)">
+        <div class="card-label">Batches per minute</div>
+        <div class="card-value" id="perminute">–</div>
+      </div>
+      <div class="card" style="--accent:var(--coral)">
+        <div class="card-label">Dead-letter messages</div>
+        <div class="card-value" id="dlq">–</div>
+      </div>
+    </div>
+
+    <div class="section-title">Last 10 minutes</div>
+
+    <div class="graphs">
+      <div class="box">
+        <div class="graph-head"><span class="swatch" style="background:#4ee8a8"></span>Workers active</div>
+        <svg class="g" id="g-workers" viewBox="0 0 600 170"></svg>
+      </div>
+      <div class="box">
+        <div class="graph-head"><span class="swatch" style="background:#ffb020"></span>Queue depth (batches waiting)</div>
+        <svg class="g" id="g-queue" viewBox="0 0 600 170"></svg>
+      </div>
+      <div class="box">
+        <div class="graph-head"><span class="swatch" style="background:#9b8cff"></span>Batches processed per minute</div>
+        <svg class="g" id="g-perminute" viewBox="0 0 600 170"></svg>
+      </div>
+      <div class="box">
+        <div class="graph-head"><span class="swatch" style="background:#54c8ff"></span>p95 processing time (seconds)</div>
+        <svg class="g" id="g-p95" viewBox="0 0 600 170"></svg>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const show = (v) => (v === null || v === undefined) ? "-" : v;
+  const show = (v) => (v === null || v === undefined) ? "–" : v;
 
-  // Draw one small line graph. pts = [[time, value], ...]
+  /* Draw one small line graph. pts = [[time, value], ...] */
   function draw(id, pts, color) {
-    const svg = $(id), W = 600, H = 170, pad = 8;
+    const svg = $(id), W = 600, H = 170, padL = 8, padR = 8, padT = 22, padB = 14;
+
     if (!pts || pts.length < 2) {
-      svg.innerHTML = '<text x="12" y="90" font-size="16" fill="#999">no data yet</text>';
+      svg.innerHTML = '<text x="14" y="95" font-size="15" fill="#6b7ea6">no data yet</text>';
       return;
     }
+
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), ymax = Math.max(...ys, 1);
-    const x = (t) => pad + (t - x0) / ((x1 - x0) || 1) * (W - 2 * pad);
-    const y = (v) => H - pad - v / ymax * (H - 2 * pad - 14);
-    const line = pts.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" ");
-    svg.innerHTML = `<polyline points="${line}" fill="none" stroke="${color}" stroke-width="2.5"/>` +
-      `<text x="${W - pad}" y="14" text-anchor="end" font-size="14" fill="#777">max ${Math.round(ymax * 10) / 10}</text>`;
+    const x0 = Math.min(...xs), x1 = Math.max(...xs);
+    const ymin = Math.min(...ys, 0), ymax = Math.max(...ys, 1);
+    const span = (ymax - ymin) || 1;
+
+    const X = (t) => padL + (t - x0) / ((x1 - x0) || 1) * (W - padL - padR);
+    const Y = (v) => H - padB - (v - ymin) / span * (H - padT - padB);
+
+    const P = pts.map(p => [X(p[0]), Y(p[1])]);
+    const line = P.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+    const area = P[0][0].toFixed(1) + "," + (H - padB).toFixed(1) + " " + line + " " +
+                 P[P.length - 1][0].toFixed(1) + "," + (H - padB).toFixed(1);
+    const last = P[P.length - 1];
+
+    const grid = [0.25, 0.5, 0.75].map(f => {
+      const y = (H - padB - (H - padT - padB) * f).toFixed(1);
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>`;
+    }).join("");
+
+    svg.innerHTML =
+      `<defs>
+         <linearGradient id="gr-${id}" x1="0" y1="0" x2="0" y2="1">
+           <stop offset="0%" stop-color="${color}" stop-opacity=".38"/>
+           <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+         </linearGradient>
+       </defs>` +
+      grid +
+      `<polygon points="${area}" fill="url(#gr-${id})"/>` +
+      `<polyline points="${line}" fill="none" stroke="${color}" stroke-width="2.5"
+                 stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="7" fill="${color}" opacity=".18"/>` +
+      `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.5" fill="${color}"/>` +
+      `<text x="${W - padR}" y="15" text-anchor="end" font-size="12" fill="#8ea1c7">max ${Math.round(ymax * 10) / 10}</text>`;
   }
 
   function render(d) {
-    $("workers").textContent = show(d.pipeline.workers);
-    $("queue").textContent = show(d.pipeline.queue);
-    $("perminute").textContent = show(d.pipeline.per_minute);
-    $("dlq").textContent = show(d.pipeline.dlq);
+    const p = d.pipeline || {};
 
-    draw("g-workers", d.history.workers, "#2e9e4f");
-    draw("g-queue", d.history.queue, "#f0b400");
-    draw("g-perminute", d.history.per_minute, "#1f3864");
-    draw("g-p95", d.history.p95, "#5794f2");
+    $("workers").textContent   = show(p.workers);
+    $("queue").textContent     = show(p.queue);
+    $("perminute").textContent = show(p.per_minute);
+    $("dlq").textContent       = show(p.dlq);
+
+    const h = d.history || {};
+    draw("g-workers",   h.workers,    "#4ee8a8");
+    draw("g-queue",     h.queue,      "#ffb020");
+    draw("g-perminute", h.per_minute, "#9b8cff");
+    draw("g-p95",       h.p95,        "#54c8ff");
+  }
+
+  /* ---- WebSocket: same /ws endpoint, same reconnect behaviour ---- */
+  const conn = $("conn");
+  function setConn(ok) {
+    conn.classList.toggle("off", !ok);
+    conn.querySelector("span").textContent = ok ? "Live" : "Reconnecting…";
   }
 
   function connect() {
     const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
-    ws.onmessage = (event) => render(JSON.parse(event.data));
-    ws.onclose = () => setTimeout(connect, 2000);
+    ws.onopen = () => setConn(true);
+    ws.onmessage = (event) => {
+      try { render(JSON.parse(event.data)); } catch (e) { console.error("bad payload", e); }
+    };
+    ws.onerror = () => setConn(false);
+    ws.onclose = () => { setConn(false); setTimeout(connect, 2000); };
   }
   connect();
 </script>
